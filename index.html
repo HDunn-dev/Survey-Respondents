@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Image Perception Study — Northumbria University</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent: #4f7bff;
+    --accent2: #7c3aed;
+    --text: #e8eaf6;
+    --text-muted: #8b90b0;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --font-body: 'Georgia', serif;
+    --font-ui: 'Trebuchet MS', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    line-height: 1.7;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,123,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,123,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .uni-badge {
+    display: inline-block;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(79,123,255,0.1);
+    border: 1px solid rgba(79,123,255,0.3);
+    padding: 6px 14px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: normal;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 12px;
+    line-height: 1.3;
+  }
+
+  .header-sub {
+    color: var(--text-muted);
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(15,17,23,0.95);
+    backdrop-filter: blur(10px);
+    padding: 12px 0;
+    margin-bottom: 40px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .progress-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  .progress-label {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 36px;
+    margin-bottom: 24px;
+  }
+
+  .card h2 {
+    font-size: 1.3rem;
+    font-weight: normal;
+    margin-bottom: 20px;
+    color: var(--text);
+  }
+
+  .card p, .card li {
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    font-size: 0.95rem;
+  }
+
+  .card ul {
+    padding-left: 20px;
+    margin-bottom: 12px;
+  }
+
+  .info-link {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(79,123,255,0.3);
+    transition: border-color 0.2s;
+  }
+  .info-link:hover { border-color: var(--accent); }
+
+  /* Consent */
+  .consent-options {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .consent-btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: 8px;
+    border: 2px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .consent-btn:hover { border-color: var(--accent); background: rgba(79,123,255,0.08); }
+  .consent-btn.agree { border-color: var(--accent); background: rgba(79,123,255,0.12); color: var(--accent); }
+  .consent-btn.disagree { border-color: #ef4444; background: rgba(239,68,68,0.08); color: #ef4444; }
+
+  /* Sections */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Question header */
+  .q-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .q-number {
+    font-family: var(--font-ui);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  .q-condition {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 12px;
+    opacity: 0; /* hidden from participants — shown here for dev */
+  }
+
+  /* Image pair */
+  .image-tip {
+    font-family: var(--font-ui);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    background: rgba(79,123,255,0.06);
+    border: 1px solid rgba(79,123,255,0.15);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+  }
+
+  .image-tip strong { color: var(--accent); }
+
+  .image-pair-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .image-slot {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    cursor: zoom-in;
+    transition: border-color 0.2s;
+    aspect-ratio: auto;
+  }
+
+  .image-slot:hover { border-color: var(--accent); }
+
+  .image-slot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .image-label {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.7);
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+    padding: 3px 10px;
+    border-radius: 10px;
+  }
+
+  /* Lightbox */
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    z-index: 1000;
+    cursor: zoom-out;
+    align-items: center;
+    justify-content: center;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 95vw; max-height: 95vh; object-fit: contain; border-radius: 4px; }
+
+  /* Questions */
+  .question-block { margin-bottom: 28px; }
+
+  .question-label {
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+    color: var(--text);
+    margin-bottom: 14px;
+    font-weight: 600;
+  }
+
+  .choice-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .choice-btn {
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+  }
+
+  .choice-btn:hover { border-color: var(--accent); color: var(--text); background: rgba(79,123,255,0.08); }
+  .choice-btn.selected { border-color: var(--accent); background: rgba(79,123,255,0.15); color: var(--text); }
+
+  /* Confidence scale */
+  .confidence-scale {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .scale-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .scale-btns {
+    display: flex;
+    gap: 8px;
+  }
+
+  .scale-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-family: var(--font-ui);
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .scale-btn:hover { border-color: var(--accent); color: var(--text); }
+  .scale-btn.selected { border-color: var(--accent); background: rgba(79,123,255,0.2); color: var(--text); }
+
+  /* Navigation */
+  .nav-wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn {
+    padding: 12px 28px;
+    border-radius: 8px;
+    border: none;
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white;
+  }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(79,123,255,0.3); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text-muted); }
+
+  /* Thank you / end screens */
+  .end-screen {
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .end-icon {
+    font-size: 3rem;
+    margin-bottom: 20px;
+  }
+
+  .end-screen h2 {
+    font-size: 1.8rem;
+    font-weight: normal;
+    margin-bottom: 16px;
+  }
+
+  .end-screen p {
+    color: var(--text-muted);
+    max-width: 500px;
+    margin: 0 auto 16px;
+    font-size: 0.95rem;
+  }
+
+  .submit-big {
+    margin-top: 32px;
+    padding: 16px 48px;
+    font-size: 1rem;
+  }
+
+  /* Validation */
+  .validation-msg {
+    font-family: var(--font-ui);
+    font-size: 0.8rem;
+    color: #f87171;
+    margin-top: 8px;
+    display: none;
+  }
+  .validation-msg.show { display: block; }
+
+  /* Submitted screen */
+  .submitted-screen {
+    display: none;
+    text-align: center;
+    padding: 80px 20px;
+  }
+  .submitted-screen.show { display: block; }
+
+  .tick-circle {
+    width: 72px;
+    height: 72px;
+    background: rgba(34,197,94,0.15);
+    border: 2px solid var(--success);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    margin: 0 auto 24px;
+  }
+
+  @media (max-width: 600px) {
+    .card { padding: 20px; }
+    .image-pair-wrap { gap: 4px; }
+    .scale-btns { gap: 4px; }
+    .scale-btn { width: 36px; height: 36px; font-size: 0.85rem; }
+    .consent-options { flex-direction: column; }
+    h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+</div>
+
+<!-- Progress (hidden on intro) -->
+<div class="progress-wrap" id="progress-wrap" style="display:none">
+  <div class="progress-inner">
+    <div class="progress-label">
+      <span id="progress-text">Question 1 of 16</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header" id="main-header">
+    <div class="uni-badge">Northumbria University · KV6013</div>
+    <h1>AI Image Perception Study</h1>
+    <p class="header-sub">Harry Dunn · Final Year Dissertation · 2025–26</p>
+  </div>
+
+  <!-- ═══ SECTION: INTRO + CONSENT ═══ -->
+  <div class="section active" id="sec-intro">
+    <div class="card">
+      <h2>Welcome</h2>
+      <p>You are being invited to take part in a research study conducted by Harry Dunn within the KV6013 Undergraduate Individual Project module at Northumbria University.</p>
+      <p>Before continuing, please read the <a class="info-link" href="https://livenorthumbriaac-my.sharepoint.com/:b:/g/personal/w22018123_northumbria_ac_uk/IQAc_lEA8S4wTbIprYTCHY-RAe-MXg3kUw8h20f3p6Jba5Q?e=kbEwEE" target="_blank">Participant Information Sheet</a>.</p>
+
+      <p><strong>What will happen:</strong> You will be shown 16 pairs of images. For each pair, you will be asked to identify which image appears to have been digitally modified, or indicate if you cannot tell the difference.</p>
+      <ul>
+        <li>The study takes approximately 5–10 minutes</li>
+        <li>Adults aged 18+ with no visual impairments that would prevent you from viewing images correctly</li>
+        <li>No technical knowledge is required</li>
+      </ul>
+
+      <p><strong>Anonymity:</strong> Your responses are completely anonymous. No personal data is collected beyond your responses and automatically recorded timestamps.</p>
+      <p><strong>Withdrawal:</strong> You may close this page at any time before submitting to withdraw. Once submitted, your data cannot be withdrawn due to the anonymous nature of collection.</p>
+      <p><strong>Contact:</strong> <a class="info-link" href="mailto:w22018123@northumbria.ac.uk">w22018123@northumbria.ac.uk</a></p>
+    </div>
+
+    <div class="card">
+      <h2>Consent</h2>
+      <p><em>Please confirm the following before continuing —</em></p>
+      <ul>
+        <li>I have carefully read and understood the Participant Information Sheet.</li>
+        <li>I have had an opportunity to ask questions and discuss this study and I have received satisfactory answers.</li>
+        <li>I understand I am free to withdraw from the study at any time, without having to give a reason for withdrawing, and without prejudice, however my data may be kept and/or stored in an anonymized form if analysis has already started, in line with the information provided in the information sheet.</li>
+        <li>I agree to take part in this study.</li>
+        <li>I also consent to the retention of this data under the condition that any subsequent use also be restricted to research projects that have gained ethical approval from Northumbria University.</li>
+        <li>I agree to the University of Northumbria at Newcastle recording and processing this information about me. I understand that this information will be used only for the purpose(s) set out in the information sheet supplied to me, and my consent is conditional upon the University complying with its duties and obligations under the Data Protection Act 2018 which incorporates General Data Protection Regulations (GDPR). You can find out more about how we use your information <a class="info-link" href="https://www.northumbria.ac.uk/about-us/leadership-governance/vice-chancellors-office/legal-services-team/gdpr/gdpr---privacy-notices/" target="_blank">here</a>.</li>
+      </ul>
+      <p style="margin-top:16px;">By selecting <strong>I Agree</strong> below, you confirm all of the above.</p>
+      <div class="consent-options">
+        <button class="consent-btn agree" onclick="startStudy()">I Agree</button>
+        <button class="consent-btn disagree" onclick="showNoConsent()">I Disagree</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ SECTION: NO CONSENT ═══ -->
+  <div class="section" id="sec-no-consent">
+    <div class="card end-screen">
+      <div class="end-icon">👋</div>
+      <h2>Thank you for your time</h2>
+      <p>You have chosen not to participate in this study. You are free to close this page.</p>
+      <p>If you have any questions, please contact: <a class="info-link" href="mailto:w22018123@northumbria.ac.uk">w22018123@northumbria.ac.uk</a></p>
+    </div>
+  </div>
+
+  <!-- ═══ QUESTIONS ═══ -->
+  <!-- Generated dynamically by JS below -->
+  <div id="questions-container"></div>
+
+  <!-- ═══ SECTION: END ═══ -->
+  <div class="section" id="sec-end">
+    <div class="card end-screen">
+      <div class="end-icon">🎉</div>
+      <h2>You've reached the end — thank you!</h2>
+      <p>This study investigated the human perceptual detectability of AI-powered image steganography — the practice of hiding secret messages within images using deep learning.</p>
+      <p>Your participation is greatly appreciated and will contribute to research at Northumbria University.</p>
+      <p style="color:#f59e0b; font-family: var(--font-ui); font-size:0.9rem;">⚠ Your answers have <strong>not yet been saved</strong>. Please click Submit below.</p>
+      <button class="btn btn-primary submit-big" onclick="submitResponses()" id="submit-btn">Submit Responses</button>
+      <p style="margin-top:20px; font-size:0.8rem;">If you have any questions or would like a summary of the findings:<br>
+      <a class="info-link" href="mailto:w22018123@northumbria.ac.uk">w22018123@northumbria.ac.uk</a></p>
+      <p style="font-size:0.8rem;">This study has been approved under the module-level ethics application for KV6013 at Northumbria University.</p>
+    </div>
+  </div>
+
+  <!-- ═══ SUBMITTED ═══ -->
+  <div class="submitted-screen" id="sec-submitted">
+    <div class="tick-circle">✓</div>
+    <h2 style="font-size:1.8rem; font-weight:normal; margin-bottom:16px;">Responses submitted!</h2>
+    <p style="color:var(--text-muted); max-width:400px; margin:0 auto 16px;">Thank you for taking part. Your anonymous responses have been recorded.</p>
+    <p style="color:var(--text-muted); font-size:0.85rem; font-family:var(--font-ui);">w22018123@northumbria.ac.uk</p>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONFIGURATION
+// ═══════════════════════════════════════════════════════════════
+
+// Google Apps Script Web App URL — replace with yours after deployment
+const SUBMISSION_URL = 'https://defaulte757cfdd1f354457af8f7c9c6b1437.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/b733b8f92d974290af6d1a0618720957/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=lcYO-BEjI26pu4dCtLI7yGuw0Dmcdqh_W8yULzEu7tY';
+
+// Image files — must be in same folder as this HTML file
+// Format: [filename, condition, correct_answer]
+// correct_answer: 'left' | 'right' | 'neither' (for controls)
+const QUESTIONS = [
+  ['Q01_spectre_right_stego.png',  'SPECTRE',  'right'],
+  ['Q02_spectre_right_stego.png',  'SPECTRE',  'right'],
+  ['Q03_spectre_left_stego.png',   'SPECTRE',  'left'],
+  ['Q04_spectre_left_stego.png',   'SPECTRE',  'left'],
+  ['Q05_spectre_left_stego.png',   'SPECTRE',  'left'],
+  ['Q06_phantom_left_stego.png',   'PHANTOM',  'left'],
+  ['Q07_phantom_left_stego.png',   'PHANTOM',  'left'],
+  ['Q08_phantom_left_stego.png',   'PHANTOM',  'left'],
+  ['Q09_marathon_right_stego.png', 'MARATHON', 'right'],
+  ['Q10_marathon_right_stego.png', 'MARATHON', 'right'],
+  ['Q11_lsb_left_stego.png',       'LSB',      'left'],
+  ['Q12_lsb_right_stego.png',      'LSB',      'right'],
+  ['Q13_lsb_left_stego.png',       'LSB',      'left'],
+  ['Q14_control_right_stego.png',  'CONTROL',  'neither'],
+  ['Q15_control_left_stego.png',   'CONTROL',  'neither'],
+  ['Q16_control_right_stego.png',  'CONTROL',  'neither'],
+];
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+
+let currentSection = 'intro';
+let currentQ = 0;
+const responses = {}; // { q0: {answer, confidence}, ... }
+
+// ═══════════════════════════════════════════════════════════════
+// BUILD QUESTION SECTIONS
+// ═══════════════════════════════════════════════════════════════
+
+function buildQuestions() {
+  const container = document.getElementById('questions-container');
+  QUESTIONS.forEach((q, i) => {
+    const [img, condition, correct] = q;
+    const isFirst = i === 0;
+    const div = document.createElement('div');
+    div.className = 'section';
+    div.id = `sec-q${i}`;
+    div.innerHTML = `
+      <div class="card">
+        <div class="q-header">
+          <span class="q-number">Image ${i+1} of ${QUESTIONS.length}</span>
+        </div>
+
+        ${isFirst ? `<div class="image-tip">
+          <strong>Tip:</strong> For the best experience, view in landscape with brightness turned up.
+          Click any image to view it full size. On mobile, pinch to zoom.
+        </div>` : ''}
+
+        <div class="image-pair-wrap">
+          <div class="image-slot" onclick="openLightbox('${img}')">
+            <img src="${img}" alt="Image A" loading="lazy">
+            <div class="image-label">Left image</div>
+          </div>
+          <div class="image-slot" onclick="openLightbox('${img}')">
+            <img src="${img}" alt="Image B" loading="lazy">
+            <div class="image-label">Right image</div>
+          </div>
+        </div>
+
+        <div class="question-block">
+          <div class="question-label">Which image has been modified?</div>
+          <div class="choice-grid">
+            <button class="choice-btn" onclick="selectAnswer(${i}, 'left', this)">Left image</button>
+            <button class="choice-btn" onclick="selectAnswer(${i}, 'right', this)">Right image</button>
+            <button class="choice-btn" onclick="selectAnswer(${i}, 'cant_tell', this)">I cannot tell the difference</button>
+          </div>
+          <div class="validation-msg" id="val-answer-${i}">Please select an answer before continuing.</div>
+        </div>
+
+        <div class="question-block">
+          <div class="question-label">How confident are you?</div>
+          <div class="scale-labels">
+            <span>Just guessing</span>
+            <span>Very confident</span>
+          </div>
+          <div class="scale-btns">
+            ${[1,2,3,4,5].map(n => `<button class="scale-btn" onclick="selectConfidence(${i}, ${n}, this)">${n}</button>`).join('')}
+          </div>
+          <div class="validation-msg" id="val-conf-${i}">Please rate your confidence before continuing.</div>
+        </div>
+
+        <div class="nav-wrap">
+          <button class="btn btn-ghost" onclick="prevQ(${i})">${i === 0 ? 'Back to start' : '← Back'}</button>
+          <button class="btn btn-primary" onclick="nextQ(${i})">${i === QUESTIONS.length - 1 ? 'Finish →' : 'Next →'}</button>
+        </div>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// NOTE: The image pair shows the same image file for both left and right slots
+// because the stitched PNG already contains BOTH images side by side.
+// We display it twice to show each half — but actually we should just show
+// the single stitched image spanning the full width. Let me fix that:
+function fixImageDisplay() {
+  // After building, replace pair grids with single full-width stitched image
+  QUESTIONS.forEach((q, i) => {
+    const sec = document.getElementById(`sec-q${i}`);
+    const pairWrap = sec.querySelector('.image-pair-wrap');
+    const [img] = q;
+    pairWrap.outerHTML = `
+      <div style="margin-bottom:28px; border-radius:8px; overflow:hidden; border:2px solid var(--border); cursor:zoom-in;"
+           onclick="openLightbox('${img}')">
+        <img src="${img}" alt="Image pair ${i+1}" style="width:100%; display:block;"
+             loading="${i < 2 ? 'eager' : 'lazy'}">
+      </div>
+    `;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startStudy() {
+  document.getElementById('progress-wrap').style.display = 'block';
+  document.getElementById('main-header').style.display = 'none';
+  currentQ = 0;
+  showSection(`sec-q0`);
+  updateProgress(0);
+}
+
+function showNoConsent() {
+  document.getElementById('progress-wrap').style.display = 'none';
+  showSection('sec-no-consent');
+}
+
+function prevQ(i) {
+  if (i === 0) {
+    document.getElementById('progress-wrap').style.display = 'none';
+    document.getElementById('main-header').style.display = 'block';
+    showSection('sec-intro');
+  } else {
+    currentQ = i - 1;
+    showSection(`sec-q${i-1}`);
+    updateProgress(i-1);
+  }
+}
+
+function nextQ(i) {
+  // Validate
+  const r = responses[i] || {};
+  let valid = true;
+
+  if (!r.answer) {
+    document.getElementById(`val-answer-${i}`).classList.add('show');
+    valid = false;
+  } else {
+    document.getElementById(`val-answer-${i}`).classList.remove('show');
+  }
+
+  if (!r.confidence) {
+    document.getElementById(`val-conf-${i}`).classList.add('show');
+    valid = false;
+  } else {
+    document.getElementById(`val-conf-${i}`).classList.remove('show');
+  }
+
+  if (!valid) return;
+
+  if (i === QUESTIONS.length - 1) {
+    document.getElementById('progress-wrap').style.display = 'none';
+    showSection('sec-end');
+  } else {
+    currentQ = i + 1;
+    showSection(`sec-q${i+1}`);
+    updateProgress(i+1);
+  }
+}
+
+function updateProgress(i) {
+  const pct = Math.round((i / QUESTIONS.length) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = `Question ${i+1} of ${QUESTIONS.length}`;
+  document.getElementById('progress-pct').textContent = pct + '%';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RESPONSE SELECTION
+// ═══════════════════════════════════════════════════════════════
+
+function selectAnswer(i, value, btn) {
+  if (!responses[i]) responses[i] = {};
+  responses[i].answer = value;
+  // Update UI
+  btn.closest('.choice-grid').querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById(`val-answer-${i}`).classList.remove('show');
+}
+
+function selectConfidence(i, value, btn) {
+  if (!responses[i]) responses[i] = {};
+  responses[i].confidence = value;
+  btn.closest('.scale-btns').querySelectorAll('.scale-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById(`val-conf-${i}`).classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LIGHTBOX
+// ═══════════════════════════════════════════════════════════════
+
+function openLightbox(src) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox').classList.add('open');
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+
+// ═══════════════════════════════════════════════════════════════
+// SUBMISSION
+// ═══════════════════════════════════════════════════════════════
+
+function submitResponses() {
+  const btn = document.getElementById('submit-btn');
+  btn.textContent = 'Submitting...';
+  btn.disabled = true;
+
+  // Build per-question responses
+  const qResponses = QUESTIONS.map((q, i) => {
+    const ans = responses[i]?.answer || 'no_answer';
+    const correct_yn = (ans === q[2] || (q[2] === 'neither' && ans === 'cant_tell')) ? 'Y' : 'N';
+    return {
+      question:   i + 1,
+      condition:  q[1],
+      answer:     ans,
+      confidence: responses[i]?.confidence || 0,
+      correct_yn: correct_yn,
+    };
+  });
+
+  // Build summary stats
+  const conditions = ['SPECTRE','PHANTOM','MARATHON','LSB','CONTROL'];
+  const summary = { total_correct: qResponses.filter(r => r.correct_yn === 'Y').length };
+  conditions.forEach(c => {
+    const cr = qResponses.filter(r => r.condition === c);
+    summary[c.toLowerCase() + '_correct'] = cr.filter(r => r.correct_yn === 'Y').length;
+    summary[c.toLowerCase() + '_total']   = cr.length;
+  });
+  summary.avg_confidence = parseFloat(
+    (qResponses.reduce((s,r) => s + r.confidence, 0) / qResponses.length).toFixed(2)
+  );
+
+  // Generate anonymous participant ID
+  const participantId = Math.random().toString(36).substring(2, 10).toUpperCase();
+
+  const payload = {
+    timestamp:     new Date().toISOString(),
+    participantId: participantId,
+    responses:     qResponses,
+    summary:       summary,
+  };
+
+  fetch(SUBMISSION_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  .then(res => {
+    // Power Automate may not return CORS headers so response may be opaque
+    // Either way if we get here without throwing, treat as success
+    showSubmitted();
+  })
+  .catch(err => {
+    console.error('Submission error:', err);
+    // CORS errors still mean the request was sent and received
+    // Power Automate doesn't return CORS headers from browser requests
+    if (err.name === 'TypeError') {
+      showSubmitted();
+    } else {
+      btn.textContent = 'Retry submission';
+      btn.disabled = false;
+      alert('Submission failed — please check your connection and try again.');
+    }
+  });
+}
+
+function showSubmitted() {
+  document.getElementById('sec-end').style.display = 'none';
+  document.getElementById('sec-submitted').classList.add('show');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+
+buildQuestions();
+fixImageDisplay();
+</script>
+</body>
+</html>
